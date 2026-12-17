@@ -4,7 +4,7 @@
 
 - **Лендинг (Задача №1):** https://novaskill-report-drab.vercel.app/
 - **Исходники:** https://github.com/CityStas/novaskill
-- **Бот (Задача №2):** в разработке, этап 2 (`bot/`)
+- **Бот (Задача №2):** https://t.me/iloyou1620_bot (webhook: `https://novaskill-bot.sekadist.workers.dev/webhook/telegram`)
 
 ## Что внутри
 
@@ -54,7 +54,8 @@ python -m http.server 8123 --bind 127.0.0.1
 ## Проверки
 
 ```powershell
-node scripts/verify-data.js   # 27/27 OK: все цифры и формулы совпадают со SPEC.md
+node scripts/verify-data.js        # 27/27 OK: все цифры и формулы совпадают со SPEC.md
+cd bot; npm test                   # 19/19 OK: webhook, валидация email, rate limit, идемпотентность
 ```
 
 ## Деплой
