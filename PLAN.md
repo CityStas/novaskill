@@ -14,7 +14,7 @@
 - [ ] 0.3. Выбрать имя бота под шаблон `@iloyou###` (проверить занятость в BotFather; требования: 5–32 символа, `a-z`, `0-9`, `_`, конец `bot`), создать бота, сохранить токен в менеджере секретов (не в файлах проекта).
 - [ ] 0.4. Google Cloud: включить Sheets API, создать сервисный аккаунт, выпустить JSON-ключ; выдать `client_email` сервисного аккаунта доступ **Editor** к таблице.
 - [ ] 0.5. Подготовить секреты Worker: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (случайные 32+ байта), `GOOGLE_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`.
-- [~] 0.6. Создать репозиторий/папку проекта по структуре из `AGENTS.md`; `.gitignore`: `.env`, `.env.*`, `.dev.vars`, `*.key`, `service-account*.json`, `node_modules/`. Сделано: `assets/`, `scripts/`, `.gitignore`, `git init` + push в `https://github.com/CityStas/novaskill` (этап 1.6.3); осталось: `bot/` (этап 2.1).
+- [x] 0.6. Создать репозиторий/папку проекта по структуре из `AGENTS.md`; `.gitignore`: `.env`, `.env.*`, `.dev.vars`, `*.key`, `service-account*.json`, `node_modules/`. Сделано: `assets/`, `scripts/`, `bot/`, `.gitignore`, `git init` + push в `https://github.com/CityStas/novaskill`.
 - [x] 0.7. Прочитать `SPEC.md` и `security.md`; сверить цифры в `SPEC.md` с `1.jpg`–`5.jpg`. Сверено, расхождений нет.
 
 ---
@@ -61,29 +61,29 @@
 ## Задача №2 — Telegram-бот → Google Sheets
 
 ### 2.1. Каркас Worker
-- [ ] 2.1.1. Инициализировать проект `bot/` (Cloudflare Worker, `wrangler.toml`, `src/index.js`).
-- [ ] 2.1.2. Прописать секреты через `wrangler secret put` (см. 0.5); локально — `.dev.vars` (в `.gitignore`).
-- [ ] 2.1.3. Реализовать маршрут `POST /webhook/telegram` с проверкой `X-Telegram-Bot-Api-Secret-Token` (timing-safe), иначе `401`.
-- [ ] 2.1.4. Реализовать разбор update: только `message.text`, `chat_id` из update, игнор остальных типов с `200`.
+- [x] 2.1.1. Инициализировать проект `bot/` (Cloudflare Worker, `wrangler.toml`, `src/index.js`). Созданы `bot/wrangler.toml` (name novaskill-bot, main src/index.js, compatibility_date 2026-12-01, KV `BOT_KV` id d1cea82375594ac4af9d78902e2b54d5), `bot/src/index.js` (ES module, без зависимостей), `bot/package.json`, `bot/test/`, `bot/README.md`.
+- [x] 2.1.2. Прописать секреты через `wrangler secret put` (см. 0.5); локально — `.dev.vars` (в `.gitignore`). Все 5 секретов загружены в Worker (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `GOOGLE_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`) — `wrangler secret list` подтверждает; значения хранятся только в `F:\Pets\Projects\freel\LENIVINS-secrets\` (вне репозитория), в коде и `.dev.vars` их нет.
+- [x] 2.1.3. Реализовать маршрут `POST /webhook/telegram` с проверкой `X-Telegram-Bot-Api-Secret-Token` (timing-safe), иначе `401`. Проверено вживую: без заголовка и с неверным секретом → 401 без тела, ни одного вызова Telegram/Sheets; GET → 405; битый JSON → 400; тело > 64 КБ → 413; сравнение секрета XOR-циклом (`timingSafeEqualStr`), пустой секрет → 401.
+- [x] 2.1.4. Реализовать разбор update: только `message.text`, `chat_id` из update, игнор остальных типов с `200`. `edited_message`, `channel_post`, `callback_query`, `my_chat_member`, сообщения ботов (`from.is_bot`) → 200 без записи; `chat_id` только из `update.message.chat.id`. Проверено тестами `bot/test/webhook.test.mjs` (18/18 OK).
 
 ### 2.2. Логика сообщений
-- [ ] 2.2.1. `/start`, `/help` → приветствие + пример email.
-- [ ] 2.2.2. Валидация email по `SPEC.md` §5.2 и `references/security.md` §3: trim, lowercase, ≤ 254, строгий regex, один адрес, явный запрет первого символа `= + - @`.
-- [ ] 2.2.3. Невалидный ввод / не-текст → подсказка, в таблицу не писать.
-- [ ] 2.2.4. Ответы без `parse_mode`; шаблоны из `SPEC.md` §5.2.
-- [ ] 2.2.5. Rate limit по `chat_id` (≤ 10 сообщений/мин); при превышении — не писать в таблицу.
+- [x] 2.2.1. `/start`, `/help` → приветствие + пример email. «Привет! Отправьте один email, например name@example.com»; `/start@iloyou1620_bot` тоже распознаётся; неизвестная команда уходит в отказ с подсказкой.
+- [x] 2.2.2. Валидация email по `SPEC.md` §5.2 и `references/security.md` §3: trim, lowercase, ≤ 254, строгий regex, один адрес, явный запрет первого символа `= + - @`. Плюс: локальная часть ≤ 64, метка домена ≤ 63, TLD ≥ 2 букв, запрет пробелов/управляющих символов внутри, `..` и точки по краям локальной части. `normalizeEmail` покрыт тестами: `Test@Example.COM` → `test@example.com`; `abc`, `a@b`, `a@b.c`, два адреса, 300+ символов, `=1+1@x.com`, `+1@x.com`, `-1@x.com`, `@x.com` → null.
+- [x] 2.2.3. Невалидный ввод / не-текст → подсказка, в таблицу не писать. Невалидный текст → «Не похоже на email. Отправьте один адрес, например name@example.com»; фото/стикер без текста → «Пришлите email текстом, например name@example.com»; `values.append` не вызывается (проверено тестами).
+- [x] 2.2.4. Ответы без `parse_mode`; шаблоны из `SPEC.md` §5.2. `sendMessage` шлёт только `{chat_id, text}`, `parse_mode` не передаётся; тексты: «Email сохранён: <email>», «Не похоже на email…», «Не удалось сохранить email, попробуйте через минуту», «Слишком много сообщений. Подождите минуту.».
+- [x] 2.2.5. Rate limit по `chat_id` (≤ 10 сообщений/мин); при превышении — не писать в таблицу. KV `rl:<chat_id>` (окно 60 с, TTL); 11-е сообщение — без записи и один ответ про лимит, 12-е и далее — молча; другой чат не затронут. Проверено тестом.
 
 ### 2.3. Запись в Google Sheets
-- [ ] 2.3.1. Получение access token: JWT RS256 через WebCrypto → `https://oauth2.googleapis.com/token`.
-- [ ] 2.3.2. `values.append` в `'Задача 2'!A:D` с `RAW` и `INSERT_ROWS`; строка `[время МСК, email, "telegram", update_id]`.
-- [ ] 2.3.3. Идемпотентность по `update_id` (KV с TTL или проверка последнего ID); повтор не создаёт дубль.
-- [ ] 2.3.4. Обработка ошибок: таймаут 5–10 с, retry 1 раз с backoff; при ошибке Sheets — `500` для повтора Telegram, пользователю generic-ответ; в лог без секретов и полного email.
-- [ ] 2.3.5. Успешная запись → ответ `Email сохранён: <email>`; проверить, что при сбое записи ответ об успехе не отправляется.
+- [x] 2.3.1. Получение access token: JWT RS256 через WebCrypto → `https://oauth2.googleapis.com/token`. `crypto.subtle.importKey(pkcs8)` → `RSASSA-PKCS1-v1_5` SHA-256, claim `iss/scope(spreadsheets)/aud/iat/exp`, scope только `spreadsheets`; токен кэшируется в изоляте до `exp - 60`, при 401 сбрасывается и запрос повторяется.
+- [x] 2.3.2. `values.append` в `'Задача 2'!A:D` с `RAW` и `INSERT_ROWS`; строка `[время МСК, email, "telegram", update_id]`. Проверено на проде: curl-апдейт с `  Prod.Test@Example.COM  ` → в листе строка `2026-12-17 18:19:15 | prod.test@example.com | telegram | 900002` (диапазон и параметры — константы в коде).
+- [x] 2.3.3. Идемпотентность по `update_id` (KV с TTL или проверка последнего ID); повтор не создаёт дубль. KV `upd:<update_id>` TTL 24 ч; проверено на проде: повторная отправка того же update_id 900002 → 200, вторая строка не появилась (в листе одна запись).
+- [x] 2.3.4. Обработка ошибок: таймаут 5–10 с, retry 1 раз с backoff; при ошибке Sheets — `500` для повтора Telegram, пользователю generic-ответ; в лог без секретов и полного email. Таймаут 8 с (`AbortController`), 1 повтор через 400 мс при сети/429/5xx; при ошибке Sheets — 500 без деталей, пользователю «Не удалось сохранить email, попробуйте через минуту»; логи JSON с `t***@example.com`, без токена/ключа/текста update — проверено тестом.
+- [~] 2.3.5. Успешная запись → ответ `Email сохранён: <email>`; проверить, что при сбое записи ответ об успехе не отправляется. В коде и тестах: при сбое Sheets уходит только generic-ответ и 500, «Email сохранён» не отправляется; в проде запись прошла. Осталось подтвердить реальным сообщением в Telegram (этап 2.5.2).
 
 ### 2.4. Деплой и webhook
-- [ ] 2.4.1. Задеплоить Worker, получить HTTPS URL.
-- [ ] 2.4.2. Вызвать `setWebhook` (`url`, `secret_token`, `allowed_updates=["message"]`, `drop_pending_updates=true`), проверить `getWebhookInfo` (нет `last_error_message`).
-- [ ] 2.4.3. Проверить, что таблица расшарена сервисному аккаунту (Editor), лист «Задача 2» существует и называется точно так.
+- [x] 2.4.1. Задеплоить Worker, получить HTTPS URL. https://novaskill-bot.sekadist.workers.dev (аккаунт sekadist@gmail.com, Version 5028d0f3-4ce8-475c-a39f-354989049a41, биндинг `BOT_KV`).
+- [x] 2.4.2. Вызвать `setWebhook` (`url`, `secret_token`, `allowed_updates=["message"]`, `drop_pending_updates=true`), проверить `getWebhookInfo` (нет `last_error_message`). Вызвано через `POST /admin/setup` (заголовок `X-Admin-Secret`, тот же секрет; без него 401): `set_webhook: true`, url `https://novaskill-bot.sekadist.workers.dev/webhook/telegram`, `pending_update_count: 0`, `last_error_message: null`, `allowed_updates: ["message"]`.
+- [x] 2.4.3. Проверить, что таблица расшарена сервисному аккаунту (Editor), лист «Задача 2» существует и называется точно так. Проверено ключом сервисного аккаунта (`novaskill-bot@novaskill-bot-518014.iam.gserviceaccount.com`): чтение таблицы и запись/очистка `'Задача 2'!F1` → 200; листы `Задание №1` (gid 0) и `Задача 2` (gid 397922689); в IAM проекта у аккаунта ролей нет, Drive API выключен.
 
 ### 2.5. Проверка бота (реальные сообщения)
 - [ ] 2.5.1. `/start` → инструкция.

@@ -1,0 +1,13 @@
+name = "novaskill-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Идемпотентность по update_id и rate limit по chat_id
+[[kv_namespaces]]
+binding = "BOT_KV"
+id = "d1cea82375594ac4af9d78902e2b54d5"
+
+# Секреты задаются через `wrangler secret put` (в файле и репозитории их нет):
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, GOOGLE_SPREADSHEET_ID,
+#   GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY
