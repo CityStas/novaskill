@@ -259,6 +259,13 @@ async function sendMessage(env, chatId, text) {
 
 /* ---------- KV: идемпотентность и rate limit ---------- */
 
+// Быстрый счётчик в памяти изолята: страхует rate limit, если KV недоступен/тормозит.
+const memRate = new Map();
+
+export function resetRateLimitState() {
+  memRate.clear();
+}
+
 async function isAlreadyProcessed(env, updateId) {
   if (!env.BOT_KV) return false;
   try {
@@ -281,9 +288,12 @@ async function markProcessed(env, updateId) {
 async function checkRateLimit(env, chatId, nowSec) {
   if (!env.BOT_KV) return { allowed: true, notify: false };
   const key = 'rl:' + chatId;
-  let state = null;
+  let state = memRate.get(chatId) || null;
   try {
-    state = await env.BOT_KV.get(key, 'json');
+    const kvState = await env.BOT_KV.get(key, 'json');
+    if (kvState && typeof kvState.resetAt === 'number' && nowSec < kvState.resetAt && (!state || kvState.count > state.count)) {
+      state = kvState;
+    }
   } catch (e) {
     log({ evt: 'kv_get_error', key });
   }
@@ -291,7 +301,10 @@ async function checkRateLimit(env, chatId, nowSec) {
     state = { count: 0, resetAt: nowSec + RATE_WINDOW_SEC };
   }
   state.count += 1;
-  const ttl = Math.max(5, state.resetAt - nowSec + 5);
+  memRate.set(chatId, state);
+  if (memRate.size > 10000) memRate.clear();
+  // Cloudflare KV требует expirationTtl >= 60 секунд
+  const ttl = Math.max(60, state.resetAt - nowSec + 5);
   try {
     await env.BOT_KV.put(key, JSON.stringify(state), { expirationTtl: ttl });
   } catch (e) {

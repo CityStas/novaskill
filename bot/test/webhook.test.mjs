@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import worker from '../src/index.js';
+import worker, { resetRateLimitState } from '../src/index.js';
 
 const SECRET = 'test-webhook-secret-0123456789abcdef';
 const SHEET_ID = 'sheet-id-123';
@@ -14,6 +14,7 @@ const { privateKey } = generateKeyPairSync('rsa', {
 });
 
 function makeEnv(overrides = {}) {
+  resetRateLimitState();
   const kvStore = new Map();
   const kv = {
     async get(key, type) {
@@ -22,7 +23,13 @@ function makeEnv(overrides = {}) {
       if (type === 'json') { try { return JSON.parse(v); } catch { return null; } }
       return v;
     },
-    async put(key, value) { kvStore.set(key, String(value)); },
+    async put(key, value, opts = {}) {
+      // как в реальном Cloudflare KV: expirationTtl < 60 → ошибка
+      if (opts.expirationTtl !== undefined && opts.expirationTtl < 60) {
+        throw new Error('expiration_ttl must be at least 60 seconds');
+      }
+      kvStore.set(key, String(value));
+    },
     async delete(key) { kvStore.delete(key); }
   };
   return {
@@ -300,5 +307,21 @@ test('/admin/setup: без секрета 401, с секретом вызыва�
     assert.deepEqual(payload.allowed_updates, ['message']);
     assert.equal(payload.drop_pending_updates, true);
     assert.ok(!JSON.stringify(data).includes(SECRET), 'ответ не содержит секрет');
+  } finally { m.restore(); }
+});
+
+test('rate limit срабатывает, даже если KV put падает (fallback в памяти изолята)', async () => {
+  const { env } = makeEnv();
+  env.BOT_KV = { async get() { return null; }, async put() { throw new Error('kv down'); } };
+  const m = mockFetch();
+  try {
+    for (let i = 0; i < 12; i++) {
+      const r = await worker.fetch(updateReq(msgUpdate(700 + i, 'abc')), env);
+      assert.equal(r.status, 200);
+    }
+    const texts = tgTexts(m.calls);
+    assert.equal(texts.length, 11, '10 отказов + 1 предупреждение о лимите, 12-е молча');
+    assert.equal(texts[10], 'Слишком много сообщений. Подождите минуту.');
+    assert.equal(sheetCalls(m.calls).length, 0);
   } finally { m.restore(); }
 });

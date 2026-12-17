@@ -21,7 +21,7 @@ Cloudflare Worker (ES module, без зависимостей). Принимае
 - Невалидный ввод / не-текст / несколько адресов → подсказка, в таблицу не пишется.
 - Запись: `spreadsheets.values.append` в `'Задача 2'!A:D`, `valueInputOption=RAW`, `insertDataOption=INSERT_ROWS`, строка `[МСК YYYY-MM-DD HH:mm:ss, email, telegram, update_id]`.
 - Ошибка Sheets → `500` (Telegram повторит доставку), пользователю generic-ответ, детали только в лог (email маскируется `t***@example.com`).
-- Rate limit: ≤ 10 сообщений/мин на `chat_id` (KV), сверх лимита — без записи, один ответ «Слишком много сообщений. Подождите минуту.», дальше молча.
+- Rate limit: ≤ 10 сообщений/мин на `chat_id`. Счётчик в памяти изолята + зеркало в KV (`rl:<chat_id>`, `expirationTtl` ≥ 60 с — требование Cloudflare KV); сверх лимита — без записи, один ответ «Слишком много сообщений. Подождите минуту.», дальше молча.
 - Идемпотентность: `update_id` в KV с TTL 24 ч — повторная доставка не создаёт дубль.
 - Ответы без `parse_mode`, `chat_id` берётся только из `update.message.chat.id`.
 
