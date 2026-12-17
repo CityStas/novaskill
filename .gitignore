@@ -1,0 +1,21 @@
+# Секреты и локальные переменные окружения (никогда не коммитить)
+.env
+.env.*
+.dev.vars
+*.key
+service-account*.json
+google-service-account*.json
+*.pem
+
+# Зависимости и служебные файлы Cloudflare Wrangler / Vercel
+node_modules/
+.wrangler/
+.vercel/
+
+# Локальные данные рабочей среды
+.workbuddy-ai/
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+*.log
