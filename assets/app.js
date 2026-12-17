@@ -1,6 +1,6 @@
 /**
- * NovaSkill — интерактивы лендинга-отчёта (Задача №1, этап 1.3).
- * Зависимость: assets/data.js (window.NovaData) — единственный источник цифр.
+ * NovaSkill - интерактивы лендинга-отчёта (Задача №1, этап 1.3).
+ * Зависимость: assets/data.js (window.NovaData) - единственный источник цифр.
  * Без сборщика и внешних библиотек.
  */
 (function () {
@@ -70,7 +70,7 @@
     setText('warm', String(period.warm));
     setText('hot', String(period.hot));
     setText('total', String(period.total));
-    setText('warmPerHot', 'На 1 горячую — ' + fmt1(period.warmPerHot) + ' тёплых');
+    setText('warmPerHot', 'На 1 горячую - ' + fmt1(period.warmPerHot) + ' тёплых');
     setText('paid', fmt1(period.paidPerDay));
     setText('load', fmt1(period.loadAtBase));
     setText('growth-warm', fmtGrowth(period.growth.warmPct));
@@ -98,7 +98,7 @@
     var width = Math.max(260, Math.round(svg.clientWidth || 640));
     var compact = width < 460;
     var height = compact ? 300 : 360;
-    var axisMax = 220; // запас над максимумом (август — 194)
+    var axisMax = 220; // запас над максимумом (август - 194)
     var plotLeft = compact ? 34 : 36;
     var plotRight = width - (compact ? 10 : 24);
     var plotTop = compact ? 26 : 36;
@@ -121,7 +121,7 @@
     // Очищаем SVG и собираем заново из данных
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-    svg.appendChild(svgEl('title', { id: 'chart-title' }, 'Контакты и горячие заявки в день, июнь–август 2026'));
+    svg.appendChild(svgEl('title', { id: 'chart-title' }, 'Контакты и горячие заявки в день, июнь-август 2026'));
     svg.appendChild(svgEl('desc', { id: 'chart-desc' },
       periods.map(function (p) {
         return p.label + ': ' + p.warm + ' тёплых и ' + p.hot + ' горячих, всего ' + p.total;
@@ -316,7 +316,7 @@
   function renderStaffing() {
     var scenario = NovaData.scenarioFor(state.period, state.managers);
     var statusMeta = NovaData.statuses[scenario.status];
-    var gaugeScaleMax = 150; // шкала 0–150 %, чтобы помещался M=5 (137 %)
+    var gaugeScaleMax = 150; // шкала 0-150 %, чтобы помещался M=5 (137 %)
 
     if (scenarioValueEl) scenarioValueEl.textContent = String(state.managers);
     if (scenarioContactsEl) scenarioContactsEl.textContent = fmt1(scenario.contactsPerManager);
@@ -338,7 +338,7 @@
       gaugeEl.setAttribute('aria-label',
         'Загрузка смены ' + scenario.loadPct + ' процентов при ' + state.managers + ' ' +
         plural(state.managers, 'менеджере', 'менеджерах', 'менеджерах') + ': статус ' + statusMeta.label.toLowerCase() +
-        '. Шкала: резерв ниже 85 процентов, баланс 85–100 процентов, дефицит выше 100 процентов.'
+        '. Шкала: резерв ниже 85 процентов, баланс 85-100 процентов, дефицит выше 100 процентов.'
       );
     }
   }
